@@ -4,6 +4,8 @@ A voice-first care necklace for elderly people living alone. She talks to it. It
 
 **[Demo video](https://www.youtube.com/watch?v=fLG9y0mhrLA)** · Top 5 Finalist, Dell InnovateDash 2026 (Care Corner)
 
+The application source is in [`yoda-mcp-main/`](yoda-mcp-main/). Start there for the Python server, dashboard, firmware overlay, and enclosure files.
+
 > The wake word is "Jarvis". Espressif only ships a handful of pre-trained wake words and "Yoda" isn't one of them, so the repo kept the original name.
 
 ## Why
@@ -24,7 +26,7 @@ One rule underneath both: **the AI never acts alone.** Every action it wants to 
 flowchart LR
   Senior([Senior]) -->|voice| Pendant[Necklace<br/>XIAO ESP32-S3<br/>· firmware/ ·]
   Pendant -->|audio, MQTT+UDP| Cloud[xiaozhi.me<br/>ASR · LLM · TTS]
-  Cloud <-->|MCP tool calls| Server[MCP server<br/>· repo root ·]
+  Cloud <-->|MCP tool calls| Server[MCP server<br/>· yoda-mcp-main/ ·]
   Server --> Neon[(Neon Postgres)]
   Dash[Caregiver dashboard<br/>· dashboard/ ·] <--> Neon
   Dash -->|synthesize SBAR| LLM2[OpenAI]
@@ -64,7 +66,7 @@ Also worth saying plainly: the firmware is a custom board overlay on [`78/xiaozh
 ## Repo layout
 
 ```
-yoda-mcp/
+yoda-mcp-main/
 ├── yoda_iccp.py          # the 8 tools the cloud LLM can call
 ├── mcp_pipe.py           # dials OUT to the cloud MCP endpoint
 ├── health_db.py          # triage + the no-response escalation
@@ -96,31 +98,46 @@ yoda-mcp/
 
 ## Run it
 
-**MCP server** (repo root)
+Clone the repository and enter the application directory:
 
 ```bash
-python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
+git clone https://github.com/aryanjhanambi/Dell-Innovate-Fest-SUTD.git
+cd Dell-Innovate-Fest-SUTD/yoda-mcp-main
+```
+
+**MCP server** (from `yoda-mcp-main/`)
+
+On macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 # .env:  MCP_ENDPOINT=wss://api.xiaozhi.me/mcp/?token=...
 #        DATABASE_URL=postgresql://...
 python mcp_pipe.py yoda_iccp.py
 ```
 
+On Windows PowerShell, create the environment with `python -m venv .venv` and activate it with `.\.venv\Scripts\Activate.ps1` before installing the same requirements.
+
 Then paste `SYSTEM_PROMPT.md` into the xiaozhi.me console as the agent's role and hit Refresh on the MCP endpoint. Run only one MCP server at a time.
 
-**Dashboard**
+**Dashboard** (in a separate terminal, from `yoda-mcp-main/`; Node.js 20.9 or newer)
 
 ```bash
-cd dashboard && npm install
+cd dashboard
+npm install
 # .env.local:  DATABASE_URL=...  OPENAI_API_KEY=...
 npm run dev
 ```
 
-**Tests**
+**Tests** (from `yoda-mcp-main/` with the Python environment active)
 
 ```bash
-pytest          # 14 tests: matching, KB merge, services, triage + escalation
+python -m pytest
 ```
+
+For hardware and enclosure setup, see the [firmware guide](yoda-mcp-main/firmware/README.md) and [CAD guide](yoda-mcp-main/cad/README.md).
 
 ## Security
 
